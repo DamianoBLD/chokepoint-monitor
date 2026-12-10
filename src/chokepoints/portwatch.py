@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import logging
 import time
 from pathlib import Path
 from typing import Any
@@ -26,8 +27,12 @@ TABLE_ID = 0
 DATASET = "daily_chokepoints_data"
 REQUIRED_COLUMNS = ("date", "portid", "portname", "n_total", "capacity")
 RETRYABLE_ERROR_CODES = {429, 498, 499, 500, 502, 503, 504}
-DEFAULT_PAGE_SIZE = 2000  # well below maxRecordCount: smaller pages fail less often
+DEFAULT_PAGE_SIZE = 5000  # below maxRecordCount (10000): one page holds a chokepoint's whole history
+TIMEOUT = (15, 120)  # seconds to connect, seconds between bytes
 DATE_FIELD_TYPES = {"esriFieldTypeDate", "esriFieldTypeDateOnly"}
+
+
+log = logging.getLogger("chokepoints")
 
 
 class PortWatchError(RuntimeError):
@@ -45,7 +50,7 @@ def get_json(
     session: Any = None,
     retries: int = 4,
     backoff: float = 2.0,
-    timeout: float = 60,
+    timeout: float | tuple[float, float] = TIMEOUT,
 ) -> dict:
     """GET a JSON payload; retry network errors and transient ArcGIS errors."""
     http = session or requests
@@ -90,54 +95,70 @@ def parse_fields(df: pd.DataFrame, field_types: dict[str, str]) -> pd.DataFrame:
     return out
 
 
+def _partitions(query_url: str, field: str, where: str, session, **kw) -> list | None:
+    """Distinct values of `field`, or None if the service will not list them."""
+    try:
+        payload = get_json(query_url, {"where": where, "outFields": field, "returnDistinctValues": "true",
+                                       "returnGeometry": "false", "f": "json"}, session=session, **kw)
+    except PortWatchError as exc:
+        log.warning("cannot list %s values (%s): falling back to one long pagination", field, exc)
+        return None
+    values = sorted({f["attributes"][field] for f in payload.get("features", []) if f["attributes"].get(field)})
+    return values or None
+
+
 def fetch_table(
     url: str | None = None,
     *,
     where: str = "1=1",
     page_size: int = DEFAULT_PAGE_SIZE,
     session: Any = None,
+    partition_by: str | None = "portid",
     **request_kwargs: Any,
 ) -> pd.DataFrame:
-    """Download the whole table, page by page, in a stable order."""
+    """Download the whole table in a stable order, one chokepoint at a time.
+
+    Deep `resultOffset` pages are slow on ArcGIS, so the table is split by `partition_by`
+    (each chokepoint's history fits in one or two pages) and progress is logged as it goes.
+    """
     url = url or table_url()
-    meta = get_json(url, {"f": "json"}, session=session, **request_kwargs)
+    http = session or requests.Session()
+    clock = time.perf_counter()
+    meta = get_json(url, {"f": "json"}, session=http, **request_kwargs)
     oid = meta.get("objectIdField") or "ObjectId"
     size = min(page_size, int(meta.get("maxRecordCount") or page_size))
     field_types = {f["name"]: f["type"] for f in meta.get("fields", [])}
 
     query_url = f"{url}/query"
-    total = get_json(
-        query_url, {"where": where, "returnCountOnly": "true", "f": "json"},
-        session=session, **request_kwargs,
-    )["count"]
+    total = get_json(query_url, {"where": where, "returnCountOnly": "true", "f": "json"},
+                     session=http, **request_kwargs)["count"]
+    log.info("PortWatch table: %d rows to download", total)
+    parts = _partitions(query_url, partition_by, where, http, **request_kwargs) if partition_by in field_types else None
+    clauses = [where] if parts is None else [f"({where}) AND {partition_by} = '{p}'" for p in parts]
 
-    frames, offset = [], 0
-    while offset < total:
-        page = get_json(
-            query_url,
-            {
-                "where": where,
-                "outFields": "*",
-                "orderByFields": f"{oid} ASC",
-                "resultOffset": offset,
-                "resultRecordCount": size,
-                "f": "json",
-            },
-            session=session,
-            **request_kwargs,
-        )
-        rows = [feature["attributes"] for feature in page.get("features", [])]
-        if not rows:
-            break
-        frames.append(pd.DataFrame.from_records(rows))
-        offset += len(rows)
+    frames, done = [], 0
+    for i, clause in enumerate(clauses, 1):
+        offset = 0
+        while True:
+            page = get_json(query_url, {"where": clause, "outFields": "*", "orderByFields": f"{oid} ASC",
+                                        "resultOffset": offset, "resultRecordCount": size, "f": "json"},
+                            session=http, **request_kwargs)
+            rows = [feature["attributes"] for feature in page.get("features", [])]
+            if rows:
+                frames.append(pd.DataFrame.from_records(rows))
+                offset += len(rows)
+                done += len(rows)
+            if not rows or (len(rows) < size and not page.get("exceededTransferLimit")):
+                break
+        log.info("%d/%d %s: %d/%d rows (%.0fs)", i, len(clauses), clause.split("=")[-1].strip(" '") if parts else "",
+                 done, total, time.perf_counter() - clock)
 
     df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     if len(df) != total:
         raise PortWatchError(f"Expected {total} rows, got {len(df)} (table updated mid-download?)")
     if total and not df[oid].is_unique:
         raise PortWatchError(f"Duplicated {oid}: pagination is not stable")
-    return parse_fields(df, field_types)
+    return parse_fields(df.sort_values(oid, kind="stable").reset_index(drop=True), field_types)
 
 
 def require_usable(df: pd.DataFrame) -> None:

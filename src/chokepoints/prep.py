@@ -78,6 +78,24 @@ def as_of(
     return latest_vintage(known, keys, vintage_col)
 
 
+def truncate_at(
+    df: pd.DataFrame,
+    day: str | dt.date | pd.Timestamp,
+    keys: Sequence[str] = KEYS,
+    vintage_col: str = "snapshot_date",
+) -> pd.DataFrame:
+    """The latest vintage, cut at `day`: what the data says today about the days up to `day`.
+
+    Not what was known on `day`: values revised after it are already in, so a replay built on
+    this is optimistic. Use `as_of` when snapshots from that time exist.
+    """
+    latest = latest_vintage(df, keys, vintage_col)
+    out = latest[latest["date"] <= pd.Timestamp(day)].reset_index(drop=True)
+    if out.empty:
+        raise ValueError(f"No data on or before {day}")
+    return out
+
+
 def complete_calendar(
     df: pd.DataFrame,
     value_cols: Iterable[str],

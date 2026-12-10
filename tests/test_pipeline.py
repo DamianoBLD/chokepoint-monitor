@@ -2,17 +2,28 @@
 import pandas as pd
 import pytest
 
-from chokepoints.pipeline import run
+from chokepoints.pipeline import main, run, silver_from_bronze
 from chokepoints.portwatch import save_snapshot
 from synthetic import CAPE_CAPTURE, RED_SEA_DIVERTED, make_latest, make_snapshots
 
 
 @pytest.fixture(scope="module")
-def tables(tmp_path_factory):
-    raw = tmp_path_factory.mktemp("raw")
+def raw(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("raw")
     for snap in make_snapshots(make_latest(), ["2026-11-23", "2026-11-30", "2026-12-07"]):
-        save_snapshot(snap.drop(columns="snapshot_date"), raw, snap["snapshot_date"].iloc[0].date())
+        save_snapshot(snap.drop(columns="snapshot_date"), folder, snap["snapshot_date"].iloc[0].date())
+    return folder
+
+
+@pytest.fixture(scope="module")
+def tables(raw, tmp_path_factory):
     return run(raw, tmp_path_factory.mktemp("gold"), detection=False)
+
+
+@pytest.fixture(scope="module")
+def truncated(raw, tmp_path_factory):
+    out = tmp_path_factory.mktemp("replay")
+    return out, run(raw, out, detection=False, truncate_day="2024-01-31")
 
 
 def latest_primary(tables, name):
@@ -55,3 +66,34 @@ def test_brief_mentions_the_disruptions(tables, tmp_path):
 
     brief = weekly_brief(tables)
     assert "Strait of Hormuz | critical" in brief and "red_sea" in brief
+
+
+def test_truncated_replay_stops_at_the_day_and_says_it_is_optimistic(truncated):
+    out, t = truncated
+    assert t["monitor_daily"]["date"].max() == pd.Timestamp("2024-01-31")
+    assert t["run_info"].iloc[0]["mode"] == "truncate_at"
+    assert "Optimistic replay" in (out / "weekly_brief.md").read_text()
+    assert '"truncate_at": "2024-01-31"' in (out / "run_info.json").read_text()
+    spells = t["spells"].set_index("portname")
+    assert spells.loc["Bab el-Mandeb Strait", "start_date"] == pd.Timestamp("2023-11-19")
+    assert spells.loc["Bab el-Mandeb Strait", "ongoing"]
+
+
+def test_as_of_and_truncate_at_are_exclusive(raw):
+    with pytest.raises(SystemExit):
+        main(["--raw-dir", str(raw), "--as-of", "2026-12-01", "--truncate-at", "2024-01-31"])
+    with pytest.raises(ValueError, match="not both"):
+        silver_from_bronze(pd.DataFrame(), "2026-12-01", "2024-01-31")
+
+
+def test_as_of_before_the_first_snapshot_fails(raw, tmp_path):
+    with pytest.raises(ValueError, match="No snapshot on or before"):
+        run(raw, tmp_path, as_of_date="2026-03-10", detection=False)
+
+
+def test_network_finds_the_red_sea_edges(tables):
+    r = tables["network_response"]
+    red = r[r["event"] == "red_sea"].set_index("portname")
+    assert red.loc["Cape of Good Hope", "edge"] == "substitute"
+    assert {red.loc["Bab el-Mandeb Strait", "edge"], red.loc["Suez Canal", "edge"]} <= {"source", "co-disrupted"}
+    assert red.loc["Malacca Strait", "edge"] == "none"

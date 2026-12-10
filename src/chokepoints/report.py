@@ -23,7 +23,11 @@ def weekly_brief(tables: dict[str, pd.DataFrame]) -> str:
     last_day = p["date"].max()
     lag = tables.get("publication_lag")
     lines = ["# Chokepoint monitor: weekly brief", ""]
-    if lag is not None and not lag.empty:
+    info = tables.get("run_info")
+    note = info.iloc[0].get("note") if info is not None and not info.empty else ""
+    if note:
+        lines += [f"> **{note}**", "", f"Data through **{last_day:%d %b %Y}**."]
+    elif lag is not None and not lag.empty:
         latest = lag.sort_values("snapshot_date").iloc[-1]
         lines.append(
             f"Data through **{last_day:%d %b %Y}**, from the snapshot of {latest['snapshot_date']:%d %b %Y} "
@@ -46,7 +50,7 @@ def weekly_brief(tables: dict[str, pd.DataFrame]) -> str:
             sp = spells[(spells["portid"] == r.portid) & spells["ongoing"]] if not spells.empty else spells
             since = f"{sp['start_date'].iloc[0]:%d %b %Y}" if len(sp) else "–"
             cum = f"{sp['cumulative_gap'].iloc[0] / 1e6:,.1f}" if len(sp) else "–"
-            gap = (r.expected_7d - r.observed_7d) / 7
+            gap = (r.expected_7d - r.observed_7d) / r.n_valid_7d if r.n_valid_7d else float("nan")
             lines.append(f"| {r.portname} | {r.status} | {_pct(r.ratio_7d)} | {_kt(gap)} | {since} | {cum} |")
 
     corridors = tables.get("corridor_balance", pd.DataFrame())
@@ -83,3 +87,53 @@ def weekly_brief(tables: dict[str, pd.DataFrame]) -> str:
             "per chokepoint-year (median; upper bound on false alarms)."
         )
     return "\n".join(lines) + "\n"
+
+
+# ----------------------------------------------------------------------------- charts
+BLUE, INK, MUTED, GRID = "#257de0", "#191919", "#666666", "#e6e6e6"  # dataviz reference palette
+
+
+def _panel(ax, p: pd.DataFrame, title: str, marker: tuple[str, str] | None) -> None:
+    import matplotlib.dates as mdates
+
+    # window sums cover valid days only: divide by their number, not by 7, for kt per day
+    scale = p["n_valid_7d"].where(p["n_valid_7d"] > 0) * 1e3
+    ax.fill_between(p["date"], p["band_lo_7d"] / scale, p["band_hi_7d"] / scale, color=BLUE, alpha=0.12,
+                    linewidth=0, label="Normal band (95%)")
+    ax.plot(p["date"], p["expected_7d"] / scale, color=MUTED, linewidth=1.2, linestyle=(0, (4, 3)), label="Baseline")
+    ax.plot(p["date"], p["observed_7d"] / scale, color=BLUE, linewidth=2, label="Observed")
+    if marker:
+        day, label = marker
+        ax.axvline(pd.Timestamp(day), color=INK, linewidth=0.8)
+        ax.text(pd.Timestamp(day), 0.97, f" {label}", transform=ax.get_xaxis_transform(), va="top",
+                fontsize=9, color=INK)
+    ax.set_title(title, loc="left", fontsize=11, color=INK)
+    ax.set_ylabel("kt per day, 7-day average", fontsize=9, color=MUTED)
+    ax.set_ylim(bottom=0)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(colors=MUTED, labelsize=9, length=0)
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+
+
+def chart_against_band(daily: pd.DataFrame, panels: list[tuple[str, str | None, str | None]],
+                       since: str, path, source: str, legend: str = "lower left") -> None:
+    """One panel per chokepoint: observed vs baseline and its normal band (primary metric).
+
+    `panels` holds (chokepoint, marker day or None, marker label or None).
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(len(panels), 1, figsize=(10, 1.2 + 2.6 * len(panels)), sharex=True, squeeze=False)
+    for ax, (name, day, label) in zip(axes[:, 0], panels, strict=True):
+        p = daily[(daily["metric"] == PRIMARY_METRIC) & (daily["portname"] == name) & (daily["date"] >= since)]
+        _panel(ax, p.sort_values("date"), name, (day, label) if day else None)
+    axes[0, 0].legend(loc=legend, frameon=False, fontsize=9, ncol=3)
+    fig.text(0.01, 0.01, source, fontsize=8, color=MUTED)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.savefig(path, dpi=120)
+    plt.close(fig)

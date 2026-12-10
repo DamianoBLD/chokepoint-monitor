@@ -93,11 +93,10 @@ def monitor_chokepoint(
             if metric == PRIMARY_METRIC:
                 status_primary = status
             if record:
-                path = model.path(origin, excluded)
                 r = rows[metric]
                 for k, v in (
                     ("t", t), ("observed", model.y[t]),
-                    ("expected", np.nan if path is None else path[t]),
+                    ("expected", model.expected_value(origin, excluded, t)),
                     ("observed_7d", observed), ("expected_7d", expected),
                     ("ratio_7d", ratio), ("log_ratio_7d", ell),
                     ("band_lo_7d", np.expm1(np.log1p(expected) + lo) if not np.isnan(expected) else np.nan),

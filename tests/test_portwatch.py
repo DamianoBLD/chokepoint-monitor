@@ -1,4 +1,5 @@
 import json
+import re
 
 import pandas as pd
 import pytest
@@ -20,7 +21,8 @@ class FakeResponse:
 class FakeService:
     """Mimics the ArcGIS table: metadata, count, paginated query."""
 
-    def __init__(self, n_records=2_350, max_records=10_000, date_type="esriFieldTypeDateOnly", errors=()):
+    def __init__(self, n_records=2_350, max_records=10_000, date_type="esriFieldTypeDateOnly", errors=(),
+                 ports=("chokepoint1",), fail_distinct=False):
         self.fields = [
             {"name": "ObjectId", "type": "esriFieldTypeOID"},
             {"name": "date", "type": date_type},
@@ -36,7 +38,7 @@ class FakeService:
                 "date": (day + pd.Timedelta(days=i)).strftime("%Y-%m-%d")
                 if date_type == "esriFieldTypeDateOnly"
                 else int((day + pd.Timedelta(days=i)).timestamp() * 1000),
-                "portid": "chokepoint1",
+                "portid": ports[i % len(ports)],
                 "portname": "Suez Canal",
                 "n_total": i % 50,
                 "capacity": 1000 * (i % 50),
@@ -45,6 +47,7 @@ class FakeService:
         ]
         self.max_records = max_records
         self.errors = list(errors)  # error payloads returned before the real answers
+        self.fail_distinct = fail_distinct
         self.calls = []
 
     def get(self, url, params, timeout):
@@ -56,10 +59,17 @@ class FakeService:
                                  "maxRecordCount": self.max_records, "fields": self.fields})
         if params.get("returnCountOnly") == "true":
             return FakeResponse({"count": len(self.records)})
-        start, size = params["resultOffset"], params["resultRecordCount"]
-        page = self.records[start: start + size]
+        if params.get("returnDistinctValues") == "true":
+            if self.fail_distinct:
+                return FakeResponse({"error": {"code": 400, "message": "not supported"}})
+            ports = sorted({r["portid"] for r in self.records})
+            return FakeResponse({"features": [{"attributes": {"portid": p}} for p in ports]})
+        match = re.search(r"portid = '([^']+)'", params["where"])
+        records = [r for r in self.records if not match or r["portid"] == match.group(1)]
+        start, size = params["resultOffset"], min(params["resultRecordCount"], self.max_records)
+        page = records[start: start + size]
         return FakeResponse({"features": [{"attributes": r} for r in page],
-                             "exceededTransferLimit": start + size < len(self.records)})
+                             "exceededTransferLimit": start + size < len(records)})
 
 
 @pytest.fixture(autouse=True)
@@ -69,12 +79,29 @@ def no_sleep(monkeypatch):
 
 def test_pages_through_the_whole_table_in_a_stable_order():
     service = FakeService(n_records=2_350)
-    df = pw.fetch_table(session=service, page_size=1_000)
+    df = pw.fetch_table(session=service, page_size=1_000, partition_by=None)
 
     assert len(df) == 2_350 and df["ObjectId"].is_unique
     pages = [p for _, p in service.calls if "resultOffset" in p]
     assert [p["resultOffset"] for p in pages] == [0, 1_000, 2_000]
     assert all(p["orderByFields"] == "ObjectId ASC" for p in pages)
+
+
+def test_downloads_one_chokepoint_at_a_time():
+    service = FakeService(n_records=3_000, ports=("cp1", "cp2", "cp3"))
+    df = pw.fetch_table(session=service, page_size=600)
+    assert len(df) == 3_000 and df["ObjectId"].is_monotonic_increasing
+    pages = [p for _, p in service.calls if "resultOffset" in p]
+    for port in ("cp1", "cp2", "cp3"):
+        offsets = [p["resultOffset"] for p in pages if f"portid = '{port}'" in p["where"]]
+        assert offsets == [0, 600]  # 1000 rows each: no deep offsets
+
+
+def test_falls_back_to_one_pagination_if_values_cannot_be_listed():
+    service = FakeService(n_records=1_200, ports=("cp1", "cp2"), fail_distinct=True)
+    df = pw.fetch_table(session=service, page_size=500)
+    assert len(df) == 1_200
+    assert all("portid =" not in p["where"] for _, p in service.calls if "resultOffset" in p)
 
 
 def test_date_only_strings_are_parsed_as_dates():

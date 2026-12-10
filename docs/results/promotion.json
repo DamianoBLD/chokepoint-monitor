@@ -1,0 +1,77 @@
+{
+  "previous_champion": 1,
+  "champion_kind": "harmonic",
+  "champion": 1,
+  "challengers": [
+    {
+      "kind": "lightgbm",
+      "version": 3,
+      "promote": false,
+      "checks": [
+        {
+          "horizon": "7-13",
+          "check": "wape",
+          "champion": 0.10691809788979442,
+          "challenger": 0.10943076334907187,
+          "passed": false
+        },
+        {
+          "horizon": "7-13",
+          "check": "coverage_95",
+          "champion": 0.9481044126786824,
+          "challenger": 0.9536979490366687,
+          "passed": true
+        },
+        {
+          "horizon": "7-13",
+          "check": "interval_score_95",
+          "champion": 0.7849042659318893,
+          "challenger": 0.7895011512786387,
+          "passed": false
+        },
+        {
+          "horizon": "28-55",
+          "check": "wape",
+          "champion": 0.11850817715815776,
+          "challenger": 0.13225294911295732,
+          "passed": false
+        },
+        {
+          "horizon": "28-55",
+          "check": "coverage_95",
+          "champion": 0.9507131537242473,
+          "challenger": 0.9595879556259905,
+          "passed": true
+        },
+        {
+          "horizon": "28-55",
+          "check": "interval_score_95",
+          "champion": 0.845531796061744,
+          "challenger": 0.8702694170902383,
+          "passed": false
+        },
+        {
+          "horizon": "91-181",
+          "check": "wape",
+          "champion": 0.1248754596454448,
+          "challenger": 0.16725763095060914,
+          "passed": false
+        },
+        {
+          "horizon": "91-181",
+          "check": "coverage_95",
+          "champion": 0.9413870014004876,
+          "challenger": 0.956403340422221,
+          "passed": true
+        },
+        {
+          "horizon": "91-181",
+          "check": "interval_score_95",
+          "champion": 0.9057822106893798,
+          "challenger": 1.0952382449341014,
+          "passed": false
+        }
+      ]
+    }
+  ]
+}

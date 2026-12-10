@@ -179,3 +179,18 @@ def test_corridor_share_and_growth_index(band_for_noise):
     assert last["growth_index"] == pytest.approx(1.03 ** 2.5, rel=0.03)
     assert last["rerouted_share"] == pytest.approx(0.6, abs=0.06)
     assert last["share_p05"] < 0.6 < last["share_p95"]
+    # without the growth index the frozen baselines overstate the share
+    assert last["rerouted_share_unadjusted"] > last["rerouted_share"]
+
+
+def test_boost_smearing_is_per_series_and_ignores_zero_inflated_outliers():
+    from chokepoints.boost import _smearing
+
+    rng = np.random.default_rng(0)
+    normal = pd.Series(rng.normal(0, 0.1, 1000))
+    spiky = pd.Series(np.r_[rng.normal(0, 0.1, 990), np.full(10, 12.0)])  # traffic back after zeros
+    resid = pd.concat([normal, spiky], ignore_index=True)
+    key = pd.Series(["a"] * 1000 + ["b"] * 1000)
+    smear = _smearing(resid, key)
+    assert smear["a"] == pytest.approx(np.exp(0.1**2 / 2), rel=0.02)
+    assert smear["b"] < 1.1  # one pooled factor would be exp(12) / 100, about 1600

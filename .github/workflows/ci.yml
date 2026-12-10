@@ -13,10 +13,15 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - uses: actions/setup-java@v4  # PySpark tests
-        with:
-          distribution: temurin
-          java-version: "17"
-      - run: pip install -e ".[dev]"
+      - run: pip install -r requirements.lock && pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest
+        env:
+          MLFLOW_DISABLE_TELEMETRY: "true"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t chokepoint-monitor .
+      - run: docker run --rm chokepoint-monitor --help

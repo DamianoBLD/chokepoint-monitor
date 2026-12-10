@@ -11,6 +11,7 @@ from chokepoints.prep import (
     read_snapshots,
     revision_profile,
     snapshot_date_from_name,
+    truncate_at,
 )
 
 D = pd.Timestamp
@@ -34,6 +35,16 @@ def test_latest_vintage_and_as_of():
     assert known_then[D("2024-01-02")] == 12.0  # the revision was not published yet
     with pytest.raises(ValueError):
         as_of(df, "2023-12-31")
+
+
+def test_truncate_at_cuts_the_latest_vintage_and_keeps_later_revisions():
+    df = vintages()
+    cut = truncate_at(df, "2024-01-02").set_index("date")["capacity"]
+    # day 2 carries the value revised on 9 Jan: optimistic for a replay of 2 Jan
+    assert cut.to_dict() == {D("2024-01-01"): 10.0, D("2024-01-02"): 15.0}
+    assert list(truncate_at(df, "2024-01-01")["date"]) == [D("2024-01-01")]
+    with pytest.raises(ValueError, match="No data"):
+        truncate_at(df, "2023-12-31")
 
 
 def test_complete_calendar_keeps_gaps_unknown():

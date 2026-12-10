@@ -1,0 +1,10 @@
+# Runtime configuration: where the monitor keeps its data and models on this machine.
+# Model parameters, thresholds and the promotion rule are not here on purpose: they are code
+# (src/chokepoints/config.py, src/chokepoints/boost.py), versioned and fixed before results.
+
+[runtime]
+data_dir = "data"                          # raw snapshots, silver, gold, reports (git-ignored)
+tracking_uri = "sqlite:///data/mlflow.db"  # MLflow runs and model registry
+experiment = "chokepoint-monitor"
+registered_model = "chokepoint-baseline"
+model_kinds = ["harmonic", "lightgbm"]     # trained every month; the promotion rule picks one

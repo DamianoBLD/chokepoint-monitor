@@ -1,0 +1,11 @@
+replay,label,chokepoint,status,ratio_7d,regime,disrupted_since,trigger
+2023-12-31,"Red Sea, six weeks in",Bab el-Mandeb Strait,degraded,0.5719,anchored,2023-11-19,episode
+2023-12-31,"Red Sea, six weeks in",Suez Canal,degraded,0.7882,anchored,2023-11-19,episode
+2023-12-31,"Red Sea, six weeks in",Cape of Good Hope,surge,1.4786,anchored,2023-11-19,episode
+2023-12-31,"Red Sea, six weeks in",Strait of Hormuz,normal,1.1775,rolling,,
+2023-12-31,"Red Sea, six weeks in",Red Sea corridor: rerouted share,,0.5142,,,-16% to 130%
+2026-03-15,"Hormuz, two weeks in",Bab el-Mandeb Strait,severe,0.3208,anchored,2023-11-19,episode
+2026-03-15,"Hormuz, two weeks in",Suez Canal,severe,0.3931,anchored,2023-11-19,episode
+2026-03-15,"Hormuz, two weeks in",Cape of Good Hope,surge,2.0090,anchored,2023-11-19,episode
+2026-03-15,"Hormuz, two weeks in",Strait of Hormuz,critical,0.0296,anchored,2026-02-12,detected
+2026-03-15,"Hormuz, two weeks in",Red Sea corridor: rerouted share,,1.1464,,,74% to 141%

@@ -1,0 +1,24 @@
+chokepoint,pairs_before,pairs_after,predicted,ratio,p_value,observed,agree
+Strait of Hormuz,16,0,down,0.1859,0.0000,down,True
+Panama Canal,15,15,none,1.0422,0.2500,none,True
+Gibraltar Strait,37,34,down,0.9977,0.8511,none,False
+Bosporus Strait,17,16,down,1.0023,0.7755,none,False
+Dover Strait,21,19,down,1.0806,0.2099,none,False
+Taiwan Strait,25,23,down,0.9546,0.6905,none,False
+Korea Strait,27,25,down,0.9791,0.6374,none,False
+Luzon Strait,6,5,down,1.1225,0.1231,none,False
+Lombok Strait,3,3,none,0.9562,0.1026,none,True
+Makassar Strait,2,2,none,1.0942,0.2824,none,True
+Torres Strait,1,1,none,0.8233,0.1220,none,True
+Magellan Strait,0,0,none,1.3474,0.0476,up,False
+Yucatan Channel,4,4,none,1.1264,0.0400,up,False
+Windward Passage,6,6,none,0.9643,0.6250,none,True
+Mona Passage,7,7,none,0.9057,0.4211,none,True
+Oresund Strait,0,0,none,0.9904,0.6944,none,True
+Tsugaru Strait,6,6,none,1.0079,0.5094,none,True
+Ombai Strait,1,1,none,1.3951,0.0000,up,False
+Balabac Strait,0,0,none,1.1083,0.8868,none,True
+Mindoro Strait,4,4,none,1.4575,0.0000,up,False
+Bohai Strait,0,0,none,0.8726,0.0233,down,False
+Kerch Strait,0,0,none,0.0172,0.0148,down,False
+Bering Strait,0,0,none,37.3096,0.3750,none,True

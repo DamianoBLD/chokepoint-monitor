@@ -1,0 +1,26 @@
+portname,edge,ratio,share_of_source_loss,response_per_day,p_value,growth,growth_donors,window_days,source
+Kerch Strait,co-disrupted,0.0172,-1.3381,-3099354.6285,0.0148,0.9891,24,182,Strait of Hormuz
+Strait of Hormuz,source,0.1859,-1.0000,-2316262.3042,0.0000,0.9891,24,182,Strait of Hormuz
+Torres Strait,none,0.8233,-0.0179,-41571.3665,0.1220,0.9891,24,182,Strait of Hormuz
+Bohai Strait,co-disrupted,0.8726,-0.3809,-882355.6482,0.0233,0.9891,24,182,Strait of Hormuz
+Malacca Strait,untested,0.8770,-0.4919,-1139275.5617,,0.9891,24,182,Strait of Hormuz
+Sunda Strait,untested,0.9028,-0.0621,-143873.5404,,0.9891,24,182,Strait of Hormuz
+Mona Passage,none,0.9057,-0.0142,-32875.5930,0.4211,0.9891,24,182,Strait of Hormuz
+Taiwan Strait,none,0.9546,-0.1243,-287832.0269,0.6905,0.9891,24,182,Strait of Hormuz
+Lombok Strait,none,0.9562,-0.0592,-137073.3922,0.1026,0.9891,24,182,Strait of Hormuz
+Windward Passage,none,0.9643,-0.0047,-10939.9460,0.6250,0.9891,24,182,Strait of Hormuz
+Korea Strait,none,0.9791,-0.0294,-68084.6453,0.6374,0.9891,24,182,Strait of Hormuz
+Oresund Strait,none,0.9904,-0.0004,-947.7539,0.6944,0.9891,24,182,Strait of Hormuz
+Gibraltar Strait,none,0.9977,-0.0035,-8080.3786,0.8511,0.9891,24,182,Strait of Hormuz
+Bosporus Strait,none,1.0023,0.0011,2476.9315,0.7755,0.9891,24,182,Strait of Hormuz
+Tsugaru Strait,none,1.0079,0.0040,9302.6449,0.5094,0.9891,24,182,Strait of Hormuz
+Panama Canal,none,1.0422,0.0167,38658.4517,0.2500,0.9891,24,182,Strait of Hormuz
+Dover Strait,none,1.0806,0.1113,257834.1719,0.2099,0.9891,24,182,Strait of Hormuz
+Makassar Strait,none,1.0942,0.1093,253236.6630,0.2824,0.9891,24,182,Strait of Hormuz
+Balabac Strait,none,1.1083,0.0104,24143.2207,0.8868,0.9891,24,182,Strait of Hormuz
+Luzon Strait,none,1.1225,0.2293,531208.3855,0.1231,0.9891,24,182,Strait of Hormuz
+Yucatan Channel,substitute,1.1264,0.0667,154505.2629,0.0400,0.9891,24,182,Strait of Hormuz
+Magellan Strait,substitute,1.3474,0.0168,38815.4831,0.0476,0.9891,24,182,Strait of Hormuz
+Ombai Strait,substitute,1.3951,0.0943,218364.3238,0.0000,0.9891,24,182,Strait of Hormuz
+Mindoro Strait,substitute,1.4575,0.3590,831592.1548,0.0000,0.9891,24,182,Strait of Hormuz
+Bering Strait,none,37.3096,0.0042,9715.6685,0.3750,0.9891,24,182,Strait of Hormuz

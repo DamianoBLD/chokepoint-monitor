@@ -73,7 +73,7 @@ class SeriesModel:
         self.X = design_matrix(self.dates, self.settings.fourier_order)
         self.years = np.asarray((self.dates - _EPOCH).days, dtype=float) / 365.25
         self._fits: dict[tuple[int, int], Fit | None] = {}
-        self._paths: OrderedDict[tuple[int, int], tuple[np.ndarray, np.ndarray] | None] = OrderedDict()
+        self._paths: OrderedDict[tuple[int, int], tuple[np.ndarray, np.ndarray, int] | None] = OrderedDict()
 
     def __len__(self) -> int:
         return len(self.y)
@@ -117,13 +117,31 @@ class SeriesModel:
         return Fit(coef[:-1], float(coef[-1]), level, smear, len(idx))
 
     # --------------------------------------------------------------- forecasting
+    kind = "harmonic"
+
+    def _forecast(self, origin: int, excluded: np.ndarray, end: int) -> np.ndarray | None:
+        """Expected values for positions origin+1 .. at least `end`. None: cannot forecast.
+
+        The harmonic model is cheap, so it always forecasts to the end of the series.
+        """
+        fit = self.fit(origin, excluded)
+        if fit is None:
+            return None
+        ahead = slice(origin + 1, len(self.y))
+        z_hat = self.X[ahead] @ fit.beta + fit.trend * self.years[origin] + fit.level
+        return np.clip(np.exp(z_hat) * fit.smear - 1.0, 0.0, None)
+
     def path(self, origin: int, excluded: np.ndarray) -> np.ndarray | None:
         """Expected daily values for every day after `origin` to the end of the series.
 
         Full-length array (NaN up to the origin), so callers index by position.
         """
-        entry = self._path_entry(origin, excluded)
+        entry = self._path_entry(origin, excluded, len(self.y) - 1)
         return None if entry is None else entry[0]
+
+    def expected_value(self, origin: int, excluded: np.ndarray, t: int) -> float:
+        entry = self._path_entry(origin, excluded, t)
+        return np.nan if entry is None else float(entry[0][t])
 
     def expected_window(self, origin: int, excluded: np.ndarray, t: int, window: int) -> float:
         """Sum of expected values over the valid days of [t - window + 1, t].
@@ -138,7 +156,9 @@ class SeriesModel:
     ) -> np.ndarray:
         """Vectorised `expected_window` for many end days."""
         t = np.asarray(t, dtype=int)
-        entry = self._path_entry(origin, excluded)
+        if not len(t):
+            return np.array([])
+        entry = self._path_entry(origin, excluded, int(t.max()))
         if entry is None:
             return np.full(len(t), np.nan)
         cum = entry[1]
@@ -146,22 +166,24 @@ class SeriesModel:
         out[t - window + 1 <= origin] = np.nan
         return out
 
-    def _path_entry(self, origin: int, excluded: np.ndarray):
+    def _path_entry(self, origin: int, excluded: np.ndarray, need: int):
+        """Cached (path, cumulative sum over valid days, last position computed)."""
         key = (origin, int(excluded[: origin + 1].sum()))
-        if key in self._paths:
+        need = min(need, len(self.y) - 1)
+        entry = self._paths.get(key, False)
+        if entry is not False and (entry is None or entry[2] >= need):
             self._paths.move_to_end(key)
-            return self._paths[key]
-        fit = self.fit(origin, excluded)
-        if fit is None:
+            return entry
+        values = self._forecast(origin, excluded, need)
+        if values is None:
             entry = None
         else:
             out = np.full(len(self.y), np.nan)
-            ahead = slice(origin + 1, len(self.y))
-            z_hat = self.X[ahead] @ fit.beta + fit.trend * self.years[origin] + fit.level
-            out[ahead] = np.clip(np.exp(z_hat) * fit.smear - 1.0, 0.0, None)
+            out[origin + 1: origin + 1 + len(values)] = values
             contrib = np.where(self.valid, np.nan_to_num(out), 0.0)
-            entry = (out, np.concatenate([[0.0], np.cumsum(contrib)]))
+            entry = (out, np.concatenate([[0.0], np.cumsum(contrib)]), origin + len(values))
         self._paths[key] = entry
+        self._paths.move_to_end(key)
         if len(self._paths) > 8:  # rolling origins are used for a week, then never again
             self._paths.popitem(last=False)
         return entry

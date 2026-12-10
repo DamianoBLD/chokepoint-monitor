@@ -102,3 +102,20 @@ def make_snapshots(latest: pd.DataFrame, snapshot_dates, lag_days=8, revised_day
         s["snapshot_date"] = snap
         snaps.append(s)
     return snaps
+
+
+def truth(last_day: str = "2026-11-29") -> dict:
+    """What the pipeline should find in `make_latest()`, computed from its parameters."""
+    bab = next(c for c in CHOKEPOINTS if c[1] == "Bab el-Mandeb Strait")
+    levels = dict(zip(TYPES, bab[2:], strict=True))
+    diverted = {t: levels[t] * RED_SEA_DIVERTED[t] for t in TYPES}
+    years = (pd.Timestamp(last_day) - pd.Timestamp("2023-11-19")).days / 365.25
+    return {
+        "hormuz_ratio": 0.05,
+        "bab_ratio": 1 - sum(diverted.values()) / sum(levels.values()),
+        "share_all": sum(diverted[t] * CAPE_CAPTURE[t] for t in TYPES) / sum(diverted.values()),
+        "share_container": CAPE_CAPTURE["container"],
+        "share_tanker": CAPE_CAPTURE["tanker"],
+        "growth_index": 1.02 ** years,
+        "undeclared": UNDECLARED,
+    }

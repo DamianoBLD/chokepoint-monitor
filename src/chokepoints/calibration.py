@@ -179,6 +179,8 @@ class Band:
     def __init__(self, calib: pd.DataFrame):
         self.levels = np.array(QUANTILE_LEVELS)
         self._table: dict[tuple[str, str], np.ndarray] = {}
+        if calib.empty:
+            return
         for (portid, metric), g in calib.groupby(["portid", "metric"]):
             arr = np.full((len(BUCKET_LABELS), len(Q_COLS)), np.nan)
             arr[g["bucket"].to_numpy(dtype=int)] = g[Q_COLS].to_numpy(dtype=float)

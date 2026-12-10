@@ -1,0 +1,29 @@
+portname,edge,ratio,share_of_source_loss,response_per_day,p_value,growth,growth_donors,window_days,source
+Bab el-Mandeb Strait,source,0.4989,-1.0000,-1870615.5730,0.0000,1.0405,24,182,Bab el-Mandeb Strait
+Suez Canal,co-disrupted,0.5892,-0.7646,-1430314.5269,0.0000,1.0405,24,182,Bab el-Mandeb Strait
+Panama Canal,confounded,0.6645,-0.1574,-294430.5576,0.0000,1.0405,24,182,Bab el-Mandeb Strait
+Balabac Strait,none,0.8634,-0.0230,-43071.9321,0.2830,1.0405,24,182,Bab el-Mandeb Strait
+Windward Passage,none,0.8831,-0.0150,-28064.6182,0.2031,1.0405,24,182,Bab el-Mandeb Strait
+Torres Strait,none,0.8919,-0.0116,-21678.1722,0.6341,1.0405,24,182,Bab el-Mandeb Strait
+Malacca Strait,untested,0.9063,-0.4771,-892429.3639,,1.0405,24,182,Bab el-Mandeb Strait
+Makassar Strait,none,0.9288,-0.1284,-240212.8539,0.0824,1.0405,24,182,Bab el-Mandeb Strait
+Mindoro Strait,none,0.9408,-0.0858,-160552.2582,0.5758,1.0405,24,182,Bab el-Mandeb Strait
+Ombai Strait,none,0.9534,-0.0111,-20674.6238,0.9786,1.0405,24,182,Bab el-Mandeb Strait
+Lombok Strait,none,0.9679,-0.0478,-89353.1294,0.1026,1.0405,24,182,Bab el-Mandeb Strait
+Bohai Strait,none,0.9763,-0.0795,-148797.0407,0.4419,1.0405,24,182,Bab el-Mandeb Strait
+Gibraltar Strait,none,0.9837,-0.0345,-64544.7418,0.9255,1.0405,24,182,Bab el-Mandeb Strait
+Oresund Strait,none,0.9858,-0.0007,-1362.1600,0.6389,1.0405,24,182,Bab el-Mandeb Strait
+Strait of Hormuz,none,0.9937,-0.0111,-20761.0434,0.8804,1.0405,24,182,Bab el-Mandeb Strait
+Tsugaru Strait,none,1.0063,0.0028,5197.3486,0.4906,1.0405,24,182,Bab el-Mandeb Strait
+Sunda Strait,untested,1.0087,0.0054,10173.4418,,1.0405,24,182,Bab el-Mandeb Strait
+Taiwan Strait,none,1.0315,0.0903,168962.8625,0.1190,1.0405,24,182,Bab el-Mandeb Strait
+Dover Strait,none,1.0602,0.1106,206937.8489,0.2222,1.0405,24,182,Bab el-Mandeb Strait
+Bosporus Strait,none,1.0733,0.0444,82977.3716,0.7551,1.0405,24,182,Bab el-Mandeb Strait
+Mona Passage,none,1.0982,0.0121,22697.1249,0.6053,1.0405,24,182,Bab el-Mandeb Strait
+Yucatan Channel,none,1.1157,0.0615,115003.2354,0.0533,1.0405,24,182,Bab el-Mandeb Strait
+Korea Strait,substitute,1.1456,0.2032,380176.5934,0.0000,1.0405,24,182,Bab el-Mandeb Strait
+Luzon Strait,substitute,1.1573,0.3798,710409.5673,0.0154,1.0405,24,182,Bab el-Mandeb Strait
+Magellan Strait,substitute,1.4652,0.0286,53457.9203,0.0317,1.0405,24,182,Bab el-Mandeb Strait
+Cape of Good Hope,substitute,1.4779,0.7310,1367345.7020,0.0000,1.0405,24,182,Bab el-Mandeb Strait
+Kerch Strait,none,1.6560,0.0024,4489.2170,0.2315,1.0405,24,182,Bab el-Mandeb Strait
+Bering Strait,none,35.7029,0.0003,553.8213,0.3889,1.0405,24,182,Bab el-Mandeb Strait

@@ -5,7 +5,9 @@ Everything that an analyst may want to change without touching the code lives he
 from __future__ import annotations
 
 import datetime as dt
+import tomllib
 from dataclasses import dataclass
+from pathlib import Path
 
 # Daily series modelled for every chokepoint. In PortWatch, `capacity*` columns are estimated
 # transit trade volumes in metric tons; `n_*` columns are vessel counts.
@@ -52,6 +54,74 @@ class Settings:
     # Corridors
     corridor_window_days: int = 28
     corridor_simulations: int = 1000
+
+
+@dataclass(frozen=True)
+class PromotionRule:
+    """When a challenger replaces the champion. Fixed before any result on real data.
+
+    Scored out of sample (origins after `Settings.calibration_split`), on the primary metric,
+    as the median across chokepoints, in every horizon bucket listed. All three must hold.
+    """
+
+    buckets: tuple[int, ...] = (0, 2, 4)  # 7-13, 28-55 and 91-181 days ahead
+    min_wape_gain: float = 0.05  # challenger WAPE at most 95% of the champion's
+    coverage_95: tuple[float, float] = (0.92, 0.98)  # challenger band must stay honest
+    interval_score_not_worse: bool = True
+
+
+@dataclass(frozen=True)
+class HealthThresholds:
+    """Production checks run after every scoring. FAIL stops the daily job; coverage and
+    drift failures trigger a retrain."""
+
+    max_snapshot_age_days: int = 2
+    max_publication_lag_days: int = 14
+    window_days: int = 56  # recent period the band is checked on
+    min_coverage_95: float = 0.90
+    max_psi: float = 0.25
+    max_missing_share: float = 0.25  # chokepoints with no data in the last 7 published days
+
+
+@dataclass(frozen=True)
+class Runtime:
+    """Where things live on the machine that runs the monitor (see chokepoints.toml)."""
+
+    data_dir: str = "data"
+    tracking_uri: str = "sqlite:///data/mlflow.db"
+    experiment: str = "chokepoint-monitor"
+    registered_model: str = "chokepoint-baseline"
+    model_kinds: tuple[str, ...] = ("harmonic", "lightgbm")
+
+    @property
+    def raw(self) -> Path:
+        return Path(self.data_dir) / "raw"
+
+    @property
+    def silver(self) -> Path:
+        return Path(self.data_dir) / "silver"
+
+    @property
+    def gold(self) -> Path:
+        return Path(self.data_dir) / "gold"
+
+    @property
+    def reports(self) -> Path:
+        return Path(self.data_dir) / "reports"
+
+    @property
+    def artifacts(self) -> Path:
+        return Path(self.data_dir) / "mlartifacts"
+
+
+def load_runtime(path: str | Path = "chokepoints.toml") -> Runtime:
+    path = Path(path)
+    if not path.exists():
+        return Runtime()
+    data = tomllib.loads(path.read_text()).get("runtime", {})
+    if "model_kinds" in data:
+        data["model_kinds"] = tuple(data["model_kinds"])
+    return Runtime(**data)
 
 
 @dataclass(frozen=True)

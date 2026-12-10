@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import logging
 import sys
 
 from chokepoints.portwatch import PortWatchError, fetch_table, require_usable, save_snapshot, validate
@@ -22,6 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--snapshot-date", help="YYYY-MM-DD; default: today in UTC")
     parser.add_argument("--attempts", type=int, default=2, help="full re-downloads if the table changes mid-way")
     args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
     snapshot_date = (
         dt.date.fromisoformat(args.snapshot_date)

@@ -1,0 +1,35 @@
+origin,destination,scenario,reachable,nm,nm_before,extra_nm
+North Europe,Persian Gulf,red_sea_closed_no_panama,True,11298.1276,6515.0847,4783.0429
+North Europe,India,red_sea_closed_no_panama,True,10829.6940,6362.0076,4467.6864
+North Europe,Southeast Asia,red_sea_closed_no_panama,True,11852.9193,8364.7482,3488.1711
+North Europe,China,red_sea_closed_no_panama,True,13852.8464,10532.9320,3319.9144
+North Europe,North Asia,red_sea_closed_no_panama,True,14215.5806,10895.6662,3319.9144
+North Europe,Australia,red_sea_closed_no_panama,True,11494.0795,9759.6411,1734.4384
+West Mediterranean,South Africa,red_sea_closed_no_panama,True,6341.8788,6315.2473,26.6315
+West Mediterranean,Persian Gulf,red_sea_closed_no_panama,True,10625.0508,4890.4343,5734.6165
+West Mediterranean,India,red_sea_closed_no_panama,True,10156.6172,4737.3572,5419.2600
+West Mediterranean,Southeast Asia,red_sea_closed_no_panama,True,11179.8425,6740.0978,4439.7447
+West Mediterranean,China,red_sea_closed_no_panama,True,13179.7696,8908.2816,4271.4880
+West Mediterranean,North Asia,red_sea_closed_no_panama,True,13542.5038,9271.0158,4271.4880
+West Mediterranean,Australia,red_sea_closed_no_panama,True,10821.0028,8134.9907,2686.0120
+East Mediterranean,South Africa,red_sea_closed_no_panama,True,7385.1696,5244.1015,2141.0681
+East Mediterranean,Persian Gulf,red_sea_closed_no_panama,True,11668.3416,3819.2885,7849.0531
+East Mediterranean,India,red_sea_closed_no_panama,True,11199.9080,3666.2114,7533.6966
+East Mediterranean,Southeast Asia,red_sea_closed_no_panama,True,12223.1333,5668.9520,6554.1813
+East Mediterranean,China,red_sea_closed_no_panama,True,14223.0604,7837.1358,6385.9246
+East Mediterranean,North Asia,red_sea_closed_no_panama,True,14585.7946,8199.8700,6385.9246
+East Mediterranean,Australia,red_sea_closed_no_panama,True,11864.2935,7063.8449,4800.4486
+Black Sea,South Africa,red_sea_closed_no_panama,True,8183.8407,5883.9882,2299.8525
+Black Sea,Persian Gulf,red_sea_closed_no_panama,True,12467.0127,4459.1752,8007.8375
+Black Sea,India,red_sea_closed_no_panama,True,11998.5791,4306.0981,7692.4810
+Black Sea,Southeast Asia,red_sea_closed_no_panama,True,13021.8044,6308.8387,6712.9657
+Black Sea,China,red_sea_closed_no_panama,True,15021.7315,8477.0225,6544.7090
+Black Sea,North Asia,red_sea_closed_no_panama,True,15384.4658,8839.7568,6544.7090
+Black Sea,Australia,red_sea_closed_no_panama,True,12662.9647,7703.7316,4959.2331
+US East Coast,Persian Gulf,red_sea_closed_no_panama,True,11918.8791,8323.1306,3595.7485
+US East Coast,India,red_sea_closed_no_panama,True,11450.4455,8170.0535,3280.3920
+US East Coast,Southeast Asia,red_sea_closed_no_panama,True,12473.6708,10172.7941,2300.8767
+US East Coast,Australia,red_sea_closed_no_panama,True,12114.8311,11567.6870,547.1441
+US Gulf,Persian Gulf,red_sea_closed_no_panama,True,12573.6889,9882.2833,2691.4056
+US Gulf,India,red_sea_closed_no_panama,True,12105.2553,9729.2062,2376.0491
+US Gulf,Southeast Asia,red_sea_closed_no_panama,True,13128.4806,11731.9467,1396.5338

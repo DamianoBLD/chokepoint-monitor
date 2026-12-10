@@ -42,7 +42,12 @@ def growth_index(
     exclude: set[str],
     window: int,
 ) -> tuple[pd.Series, list[str]]:
-    """Donors' observed volume over their own baseline frozen at `anchor_date`."""
+    """Donors' observed volume over their own baseline frozen at `anchor_date`.
+
+    A donor's own disrupted days (known episodes, detected spells) are left out day by day:
+    over a multi-year disruption nearly every chokepoint has some alert, so dropping whole
+    donors would leave none.
+    """
     num, den, donors = None, None, []
     for pid, series in models.items():
         if pid in exclude or metric not in series:
@@ -51,25 +56,26 @@ def growth_index(
         if anchor_date not in m.dates:
             continue
         a = m.dates.get_loc(anchor_date)
-        if masks[pid][a:].any():
-            continue
-        if not spells.empty:
-            sp = spells[spells["portid"] == pid]
-            if (sp["ongoing"] | (sp["end_date"] >= anchor_date)).any():
-                continue
         path = m.path(a, masks[pid])
         if path is None:
             continue
-        obs = pd.Series(np.where(m.valid, m.y, np.nan), index=m.dates)
-        exp = pd.Series(path, index=m.dates)
-        ok = obs.notna() & exp.notna()
-        o, e = obs.where(ok, 0.0), exp.where(ok, 0.0)
+        own = masks[pid].copy()
+        if not spells.empty:
+            for sp in spells[spells["portid"] == pid].itertuples():
+                end = sp.end_date if not pd.isna(sp.end_date) else m.dates[-1]
+                own |= (m.dates >= sp.start_date) & (m.dates <= end)
+        ok = m.valid & ~np.isnan(path) & ~own
+        if not ok[a + 1:].any():
+            continue
+        o = pd.Series(np.where(ok, m.y, 0.0), index=m.dates)
+        e = pd.Series(np.where(ok, path, 0.0), index=m.dates)
         num = o if num is None else num.add(o, fill_value=0.0)
         den = e if den is None else den.add(e, fill_value=0.0)
         donors.append(m.portname)
     if num is None:
-        return pd.Series(dtype=float), donors
-    index = num.rolling(window, min_periods=window).sum() / den.rolling(window, min_periods=window).sum()
+        return pd.Series(dtype=float, index=pd.DatetimeIndex([])), donors
+    den_w = den.rolling(window, min_periods=window).sum()
+    index = num.rolling(window, min_periods=window).sum() / den_w.where(den_w > 0)
     return index[index.index > anchor_date + pd.Timedelta(days=window)], donors
 
 
@@ -115,7 +121,8 @@ def corridor_balance(
                 for sp in primary_spells.itertuples():
                     idx, donors = growth_index(models, masks, spells, metric, sp.anchor_date, node_ids, settings.window_days)
                     end = sp.end_date if not pd.isna(sp.end_date) else idx.index.max() if len(idx) else sp.start_date
-                    parts.append(idx[(idx.index >= sp.start_date) & (idx.index <= end)])
+                    if len(idx):
+                        parts.append(idx[(idx.index >= sp.start_date) & (idx.index <= end)])
                 if parts:
                     multiplier = pd.concat(parts)
             primary = _node(daily, c.primary, metric, w, multiplier)
@@ -129,6 +136,11 @@ def corridor_balance(
             al = [a.loc[idx] for a in alts]
             lost = p["expected"] - p["observed"]
             rerouted = sum(a["observed"] - a["expected"] for a in al)
+            # the same balance against the frozen baselines, without the growth index
+            p0 = _node(daily, c.primary, metric, w).loc[idx]
+            lost0 = p0["expected"] - p0["observed"]
+            rerouted0 = sum((n := _node(daily, a, metric, w).loc[idx])["observed"] - n["expected"]
+                            for a in c.alternatives)
             df = pd.DataFrame({
                 "corridor": c.name,
                 "metric": metric,
@@ -139,6 +151,8 @@ def corridor_balance(
                 "primary_ratio": (p["observed"] / p["expected"]).to_numpy(),
                 "primary_regime": p["regime"].to_numpy(),
                 "growth_index": multiplier.reindex(idx).to_numpy() if len(multiplier) else np.nan,
+                "lost_per_day_unadjusted": (lost0 / w).to_numpy(),
+                "rerouted_share_unadjusted": (rerouted0 / lost0.where(lost0 > 0)).to_numpy(),
                 "donors": ", ".join(sorted(donors)),
             })
 

@@ -1,0 +1,7 @@
+episode,chokepoint,start,end,ongoing,mean_ratio,worst_ratio,latest_ratio,latest_status,cumulative_gap_mt,days,already_flagged_since,already_flagged_direction,detected,first_alert,alert_status,delay_days,time_to_know_days
+ever_given,Suez Canal,2021-03-23,2021-03-29,False,0.1878,0.1878,,,14.0255,7,2021-02-18,up,False,,,,
+panama_drought,Panama Canal,2023-06-01,2024-08-31,False,0.8251,0.5363,,,69.3426,458,,,False,,,,
+red_sea,Bab el-Mandeb Strait,2023-11-19,,True,0.3455,0.2078,0.2410,severe,2623.2246,1114,,,True,2023-12-22,degraded,33.0000,37.0000
+red_sea,Suez Canal,2023-11-19,,True,0.4435,0.2724,0.5388,degraded,2066.1884,1114,,,True,2023-12-30,degraded,41.0000,45.0000
+red_sea,Cape of Good Hope,2023-11-19,,True,1.8125,2.4287,1.5663,surge,-2654.0592,1114,,,True,2024-01-02,surge,44.0000,48.0000
+hormuz,Strait of Hormuz,2026-02-28,,True,0.0553,0.0059,0.0377,critical,762.6620,282,2026-02-12,down,False,,,,
