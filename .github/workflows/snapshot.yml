@@ -1,0 +1,37 @@
+name: snapshot
+
+# Saves what PortWatch publishes every day. Revisions can only be measured, and backtests can
+# only be point-in-time, if each day's vintage was stored on that day.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      VOLUME_PATH: dbfs:/Volumes/${{ vars.DATABRICKS_CATALOG || 'workspace' }}/${{ vars.DATABRICKS_SCHEMA || 'chokepoints' }}/raw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install .
+      - run: python scripts/download_portwatch.py --out-dir snapshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portwatch-snapshot-${{ github.run_id }}
+          path: snapshots/
+          retention-days: 90
+      - uses: databricks/setup-cli@main
+        if: env.DATABRICKS_HOST != ''
+      - name: Copy to the Unity Catalog volume
+        if: env.DATABRICKS_HOST != ''
+        run: databricks fs cp -r --overwrite snapshots/ "$VOLUME_PATH"
