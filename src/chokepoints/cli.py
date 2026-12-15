@@ -7,8 +7,9 @@
     chokepoints score       load the champion from the registry, write data/gold
     chokepoints health      production checks on what was just scored
     chokepoints report      weekly brief and charts in data/reports/<date>
-    chokepoints daily       ingest, validate, score, health (retrain if needed), report
-    chokepoints monthly     validate, train, promote, score, health, report
+    chokepoints dashboard   data for the static dashboard in docs/ (GitHub Pages)
+    chokepoints daily       ingest, validate, score, health (retrain if needed), report, dashboard
+    chokepoints monthly     validate, train, promote, score, health, report, dashboard
 
 Every stage reads its inputs from disk and writes its outputs to disk, so any one of them
 can be rerun alone. Paths and the MLflow store come from chokepoints.toml.
@@ -174,6 +175,14 @@ def report_stage(rt: Runtime) -> Path:
     return out
 
 
+def dashboard_stage(rt: Runtime) -> Path:
+    from .dashboard import build
+
+    if not (rt.gold / "monitor_daily.parquet").exists():
+        raise StageError("no gold tables yet: run `chokepoints score` first")
+    return build(rt.gold, rt.site, Path(rt.data_dir) / "routes.parquet")
+
+
 def daily(rt: Runtime) -> int:
     ingest(rt)
     validate_stage(rt)
@@ -192,6 +201,7 @@ def daily(rt: Runtime) -> int:
         score_stage(rt)
         summary = health_stage(rt)
     report_stage(rt)
+    dashboard_stage(rt)
     return 1 if summary["blocking"] else 0
 
 
@@ -202,6 +212,7 @@ def monthly(rt: Runtime) -> int:
     score_stage(rt)
     summary = health_stage(rt)
     report_stage(rt)
+    dashboard_stage(rt)
     return 1 if summary["blocking"] else 0
 
 
@@ -218,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("train")
     p.add_argument("--kind", action="append", help="model kind (repeatable); default: all in the config")
     p.add_argument("--no-detection", action="store_true")
-    for name in ("promote", "score", "health", "report", "daily", "monthly"):
+    for name in ("promote", "score", "health", "report", "dashboard", "daily", "monthly"):
         sub.add_parser(name)
     args = parser.parse_args(argv)
     handlers: list[logging.Handler] = [logging.StreamHandler()]
@@ -242,6 +253,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if health_stage(rt)["status"] != "FAIL" else 1
         elif args.stage == "report":
             report_stage(rt)
+        elif args.stage == "dashboard":
+            dashboard_stage(rt)
         elif args.stage == "daily":
             return daily(rt)
         elif args.stage == "monthly":

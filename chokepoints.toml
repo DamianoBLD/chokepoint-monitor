@@ -8,3 +8,4 @@ tracking_uri = "sqlite:///data/mlflow.db"  # MLflow runs and model registry
 experiment = "chokepoint-monitor"
 registered_model = "chokepoint-baseline"
 model_kinds = ["harmonic", "lightgbm"]     # trained every month; the promotion rule picks one
+site_dir = "docs"                          # static dashboard; docs/data/*.json is rewritten each run

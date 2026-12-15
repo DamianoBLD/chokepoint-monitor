@@ -83,3 +83,28 @@ def test_low_band_coverage_asks_for_a_retrain():
     table, summary = health_checks(daily, calib, lag, pd.Timestamp("2026-03-16"))
     assert table.set_index("check").loc["band_coverage_95_recent", "status"] == "FAIL"
     assert summary["retrain"]
+
+
+def test_dashboard_data_comes_from_gold(cycle, tmp_path, monkeypatch):
+    import dataclasses
+
+    from chokepoints import dashboard
+
+    rt, *_ = cycle
+    site = dataclasses.replace(rt, site_dir=str(tmp_path / "site"))
+    monkeypatch.setattr(dashboard, "tonne_miles", lambda *a, **k: None)  # the full route graph is slow
+    data = cli.dashboard_stage(site)
+    d = json.loads((data / "dashboard.json").read_text())  # strict JSON: no NaN anywhere
+    gold = pd.read_parquet(rt.gold / "monitor_daily.parquet")
+    names = set(gold["portname"])
+    assert {c["name"] for c in d["chokepoints"]} == names == set(d["series"])
+    weeks = pd.to_datetime(d["weeks"])
+    assert weeks[-1] == gold["date"].max() and (weeks.to_series().diff().dropna() == pd.Timedelta(days=7)).all()
+    for s in d["series"].values():
+        assert len(s["obs"]) == len(s["status"]) == len(weeks)
+    assert d["kpis"]["monitored"] == len(names)
+    assert d["model"]["model"] in {"harmonic", "lightgbm"} and d["model"]["health"]
+    assert d["meta"]["last_date"] == str(gold["date"].max().date())
+    lanes = json.loads((data / "lanes.json").read_text())
+    assert {lane["key"] for lane in lanes} == {lane["key"] for lane in dashboard.LANES}
+    assert all(len(lane["coordinates"]) > 2 for lane in lanes)

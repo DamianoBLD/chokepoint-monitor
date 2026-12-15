@@ -1,4 +1,4 @@
-data/
+/data/
 mlruns/
 *.parquet
 !docs/results/*.parquet

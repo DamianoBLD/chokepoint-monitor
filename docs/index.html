@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chokepoint Monitor · where world shipping is choking</title>
+<meta name="description" content="Daily monitor of 28 maritime chokepoints on IMF PortWatch data: how much volume each strait is losing against its normal, since when, and where the traffic went.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="viz-root">
+
+<header class="top">
+  <div class="brand"><span class="pulse-dot" aria-hidden="true"></span> CHOKEPOINT MONITOR</div>
+  <h1>Where world shipping is choking, week by week</h1>
+  <p class="lede" id="lede">Loading the latest scored data…</p>
+  <nav class="links">
+    <a href="https://github.com/DamianoBLD/chokepoint-monitor">Code on GitHub</a>
+    <a href="https://github.com/DamianoBLD/chokepoint-monitor#readme">Method and results</a>
+    <a href="https://portwatch.imf.org">Data: IMF PortWatch</a>
+  </nav>
+</header>
+
+<section class="kpis" id="kpis" aria-label="Headline numbers"></section>
+
+<section class="card map-card" aria-labelledby="map-title">
+  <div class="card-head">
+    <div>
+      <h2 id="map-title">28 chokepoints against their own normal</h2>
+      <p class="sub">Each dot is a strait, sized by its normal volume and coloured by the monitor's status that week. Lane width is the transit measured at the gate strait.</p>
+    </div>
+    <div class="week-label"><span class="eyebrow">Week ending</span><span id="week-date">–</span></div>
+  </div>
+  <div class="map-wrap">
+    <div class="map-box"><svg id="map" role="img" aria-label="World map of chokepoint status"></svg></div>
+    <aside class="week-list" aria-label="Chokepoints in alert this week">
+      <div class="eyebrow" id="week-count">–</div>
+      <ol id="week-alerts"></ol>
+    </aside>
+  </div>
+  <div class="timeline">
+    <button id="play" class="play" aria-label="Play the timeline">▶</button>
+    <div class="track">
+      <div class="ticks" id="ticks"></div>
+      <input type="range" id="slider" min="0" max="0" value="0" aria-label="Week">
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<section class="grid-2">
+  <div class="card" aria-labelledby="corr-title">
+    <h2 id="corr-title">How much of the Red Sea loss reappears at the Cape</h2>
+    <p class="sub">Share of the volume lost at Bab el-Mandeb found as extra traffic around the Cape of Good Hope, net of global growth. Shaded: 90% interval, clipped at 0% in the first noisy weeks.</p>
+    <div class="chart" id="corridor"></div>
+  </div>
+  <div class="card" aria-labelledby="net-title">
+    <div class="card-head tight">
+      <h2 id="net-title">Where the traffic went</h2>
+      <div class="seg" id="net-switch" role="tablist"></div>
+    </div>
+    <p class="sub" id="net-sub"></p>
+    <div class="chart" id="network"></div>
+    <div class="legend" id="network-legend"></div>
+  </div>
+</section>
+
+<section id="stories" class="grid-2"></section>
+
+<section class="card" aria-labelledby="explore-title">
+  <div class="card-head tight">
+    <div>
+      <h2 id="explore-title">Any chokepoint, full history</h2>
+      <p class="sub">Weekly observed volume against the monitor's baseline and 95% band. The strip underneath is the status, week by week.</p>
+    </div>
+    <select id="explore-select" aria-label="Choose a chokepoint"></select>
+  </div>
+  <div class="facts" id="explore-facts"></div>
+  <div class="chart tall" id="explore"></div>
+</section>
+
+<section class="card" aria-labelledby="model-title">
+  <h2 id="model-title">How far to trust it</h2>
+  <div class="model" id="model"></div>
+</section>
+
+<footer>
+  <p id="foot-source"></p>
+  <p>Every number on this page is read from the pipeline's gold tables (<code>chokepoints dashboard</code>); nothing is typed by hand. Known weak points (noisy small straits, structural growth read as a never-ending surge, slow squeezes missed) are listed in the README.</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -92,6 +92,7 @@ class Runtime:
     experiment: str = "chokepoint-monitor"
     registered_model: str = "chokepoint-baseline"
     model_kinds: tuple[str, ...] = ("harmonic", "lightgbm")
+    site_dir: str = "docs"
 
     @property
     def raw(self) -> Path:
@@ -112,6 +113,11 @@ class Runtime:
     @property
     def artifacts(self) -> Path:
         return Path(self.data_dir) / "mlartifacts"
+
+    @property
+    def site(self) -> Path:
+        """The static dashboard (GitHub Pages serves this folder)."""
+        return Path(self.site_dir)
 
 
 def load_runtime(path: str | Path = "chokepoints.toml") -> Runtime:
